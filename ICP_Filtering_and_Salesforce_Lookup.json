@@ -1,0 +1,4217 @@
+{
+  "name": "ICP Filtering and Salesforce Lookup",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        544
+      ],
+      "id": "4acb8aae-175a-45a0-b66e-b7ab41f34c1e",
+      "name": "When clicking ‘Execute workflow’",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "formTitle": "Start Processing the Sheet",
+        "formDescription": "Click Start once you’ve filled the sheet with all the required details.",
+        "options": {
+          "buttonLabel": "Start"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "43bf5f78-1729-4628-bd01-8cd206c8a262",
+      "name": "On form submission",
+      "webhookId": "<REDACTED_WEBHOOK_ID>",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Extract domain from company website URL\n// This code runs once for each item in n8n\n\n// Get the URL from the input item\n// Adjust 'websiteUrl' to match your actual field name\nconst url = $json.company_website_domain;\n\n// Function to extract domain\nfunction extractDomain(url) {\n  if (!url) {\n    return null;\n  }\n  \n  try {\n    // Add protocol if missing\n    let fullUrl = url;\n    if (!url.startsWith('http://') && !url.startsWith('https://')) {\n      fullUrl = 'https://' + url;\n    }\n    \n    // Parse the URL\n    const urlObj = new URL(fullUrl);\n    \n    // Get hostname and remove 'www.' if present\n    let domain = urlObj.hostname;\n    domain = domain.replace(/^www\\./, '');\n    \n    return domain;\n  } catch (error) {\n    // If URL parsing fails, try basic extraction\n    let cleaned = url.replace(/^(https?:\\/\\/)?(www\\.)?/, '');\n    cleaned = cleaned.split('/')[0];\n    cleaned = cleaned.split('?')[0];\n    return cleaned || null;\n  }\n}\n\n// Extract the domain\nconst domain = extractDomain(url);\n\n// Return the result with the original data plus the extracted domain\nreturn {\n  ...($input.item.json),\n  domain: domain\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        544
+      ],
+      "id": "14a32697-1194-4cc6-8528-9c707b03aa0a",
+      "name": "Extracting domain from company website and Perform Cleaning2"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "responseFormat": "json_object"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1632,
+        1136
+      ],
+      "id": "a23d2670-2738-4cf6-a1ef-b511b69dc0d2",
+      "name": "OpenAI Chat Model4",
+      "credentials": {
+        "openAiApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"company_name\": \"\",\n\t\"domain\": \"\",\n    \"description\": \"\" \n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1840,
+        1136
+      ],
+      "id": "49ca6c82-759f-46e8-86b9-23327dcb7eb7",
+      "name": "Structured Output Parser5"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Extract domain from company website URL\n// This code runs once for each item in n8n\n\n// Get the URL from the input item\n// Adjust 'websiteUrl' to match your actual field name\nconst url = $json.company_website_domain;\n\n// Function to extract domain\nfunction extractDomain(url) {\n  if (!url) {\n    return null;\n  }\n  \n  try {\n    // Add protocol if missing\n    let fullUrl = url;\n    if (!url.startsWith('http://') && !url.startsWith('https://')) {\n      fullUrl = 'https://' + url;\n    }\n    \n    // Parse the URL\n    const urlObj = new URL(fullUrl);\n    \n    // Get hostname and remove 'www.' if present\n    let domain = urlObj.hostname;\n    domain = domain.replace(/^www\\./, '');\n    \n    return domain;\n  } catch (error) {\n    // If URL parsing fails, try basic extraction\n    let cleaned = url.replace(/^(https?:\\/\\/)?(www\\.)?/, '');\n    cleaned = cleaned.split('/')[0];\n    cleaned = cleaned.split('?')[0];\n    return cleaned || null;\n  }\n}\n\n// Extract the domain\nconst domain = extractDomain(url);\n\n// Return the result with the original data plus the extracted domain\nreturn {\n  ...($input.item.json),\n  domain: domain\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        896
+      ],
+      "id": "0cf9c551-6ac8-4013-b77f-c993b60249a2",
+      "name": "Extracting domain from company website and Perform Cleaning3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Find the official domain and write a short company description for the company: \nCompany Name : {{ $json.company_name }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an AI research assistant specialized in company profiling. Your task is to identify the most relevant official domain and generate a clear, accurate company description.\n\nFollow these guidelines carefully:\n1. Use the provided company name to infer the **official website domain** (e.g., https://example.com). Prefer the company’s primary global domain if multiple exist.\n2. Write a **concise description (2–3 sentences)** summarizing what the company does, its main products or services, and the industry it operates in.\n3. Base your answer on well-known, verifiable, or widely available information up to your knowledge cutoff.\n4. Be factual, neutral, and avoid assumptions, marketing language, or unverifiable claims.\n5. If the domain cannot be confidently determined, output `\"domain\": \"Not Available\"`.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        1680,
+        896
+      ],
+      "id": "544f9757-5693-4d7d-9495-03468f68ad35",
+      "name": "AI Agent to Find Company Website Domain1"
+    },
+    {
+      "parameters": {
+        "content": "*Finding Company Website domains of Exhibitors if not available*",
+        "height": 80,
+        "width": 480,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1568,
+        768
+      ],
+      "typeVersion": 1,
+      "id": "14ff2fb4-5d9a-4190-b719-5ad0bcc3c1e3",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "73281e35-8d8e-4caa-889a-f97535abf358",
+              "leftValue": "={{ $json.company_description }}",
+              "rightValue": "=not available",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        448
+      ],
+      "id": "fbc7a1c3-a6f2-44f1-960b-858b2e72bcbc",
+      "name": "If description not available"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e250b84e-cc72-4169-92c1-e337963bca69",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "babb26bd-e57c-4855-855e-ae20e9eb9bec",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "0069945f-1e29-4528-9a67-2bb3af272ae9",
+              "name": "company_website_domain",
+              "value": "={{ $('Extracting domain from company website and Perform Cleaning2').item.json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "8c5fd841-5cf1-458a-a3d2-fba288ae10d3",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "bd5b3590-cbd3-4476-b15b-a08ae5a521c1",
+              "name": "company_description",
+              "value": "={{ $('Extracting domain from company website and Perform Cleaning2').item.json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "1ca77168-c1d3-4162-867f-1baed3f860e1",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "dcfcf172-f65a-4a8e-b2ff-54da3ad8233f",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1808,
+        240
+      ],
+      "id": "d251ff82-c83d-46b6-9dce-f81d72e385f3",
+      "name": "Set Details for AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2048,
+        432
+      ],
+      "id": "29eecf06-f33a-478e-9ae1-5c74fe045813",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"company_description\" : \"The company is \"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2224,
+        432
+      ],
+      "id": "4e31bd67-5114-4c5b-9c93-b9faf5f71ba2",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "content": "*Finding Company Description using company name and its website domain if unavialable*",
+        "height": 80,
+        "width": 480,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1872,
+        96
+      ],
+      "typeVersion": 1,
+      "id": "ba22c4b9-7ae7-4d2a-8e4c-06ce8ffcae32",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "95651323-e75e-4ece-bfc7-031f770122d3",
+              "name": "row_number",
+              "value": "={{ $('Set Details for AI Agent1').item.json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "8b859237-f737-4be0-840a-34638da9d648",
+              "name": "company_name",
+              "value": "={{ $('Set Details for AI Agent1').item.json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "fbdfccef-c6e4-4c59-8be2-0a166f8afa1d",
+              "name": "company_website_domain",
+              "value": "={{ $('Set Details for AI Agent1').item.json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "d1c37bac-61d6-4024-9efa-d74fda4fcccd",
+              "name": "booth_no",
+              "value": "={{ $('Set Details for AI Agent1').item.json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "710e5471-2044-4199-841b-28359f756daa",
+              "name": "company_description",
+              "value": "={{ $json.output.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "c214a582-a895-43f9-bb8d-15039d971162",
+              "name": "source",
+              "value": "={{ $('Set Details for AI Agent1').item.json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "89551f0c-9e89-464a-a15a-f4ede54b51f5",
+              "name": "status",
+              "value": "={{ $('Set Details for AI Agent1').item.json.status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2400,
+        240
+      ],
+      "id": "7849b94b-cf5f-4109-b7e8-a4b89857ebe4",
+      "name": "Update Description"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e250b84e-cc72-4169-92c1-e337963bca69",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "babb26bd-e57c-4855-855e-ae20e9eb9bec",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "0069945f-1e29-4528-9a67-2bb3af272ae9",
+              "name": "company_website_domain",
+              "value": "={{ $('Extracting domain from company website and Perform Cleaning2').item.json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "8c5fd841-5cf1-458a-a3d2-fba288ae10d3",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "c80771cd-7c01-4b29-9046-c631809aa9cf",
+              "name": "company_description",
+              "value": "={{ $('Extracting domain from company website and Perform Cleaning2').item.json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "1ca77168-c1d3-4162-867f-1baed3f860e1",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "dcfcf172-f65a-4a8e-b2ff-54da3ad8233f",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        560
+      ],
+      "id": "6f2d0800-3093-4e86-98a2-b7fc2cae4c45",
+      "name": "Set Details if Description Available"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "457fd2b8-51e0-40b6-a680-009b3594a432",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "36fb01c6-969b-4d45-85aa-37717dd66efc",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "6299c169-e69b-48b3-9b6a-74fc60eb25b4",
+              "name": "company_website_domain",
+              "value": "={{ $json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "8b391da3-1640-4630-814f-44fbc484bcb3",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "a49d8d56-ef47-4043-959e-1b4564f44a1f",
+              "name": "company_description",
+              "value": "={{ $json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "42102c67-5634-474d-935a-04b4483d099f",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "c26fb170-4699-4fcf-aa0e-e8f758db1710",
+              "name": "status",
+              "value": "pending",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2448,
+        896
+      ],
+      "id": "ab72caa5-bb9e-4def-9fe8-30582be2fa2b",
+      "name": "Update Company Description and Website Domain"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f7db621c-c16a-4ebb-8f6e-4dbaae29c378",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "519183c6-2f75-47f9-b752-389715177abe",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "8871caa9-1daa-42b3-a2b7-c02cc4ce1bd0",
+              "name": "company_website_domain",
+              "value": "={{ $json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "fa05f754-81ec-46cd-9eed-0ef9b0e15ad9",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "620a1e60-6655-4ad3-8a20-98f0cbd82761",
+              "name": "company_description",
+              "value": "={{ $json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "4ddb0143-beed-44ea-bb61-a3bed3f7f200",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "85e2fa5a-fc8f-49a7-b35f-c700aae1f312",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3056,
+        560
+      ],
+      "id": "3f134b9b-2b0f-473e-99da-a059f10dfbd0",
+      "name": "Set Details for Salesforce"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ZA8LmYIhrfkAzQK8",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ZA8LmYIhrfkAzQK8",
+          "cachedResultName": "Salesforce Exhibitors Integration (Don't Edit)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "searchDomain": "={{ $json.company_website_domain }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "searchDomain",
+              "displayName": "searchDomain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "company_name",
+              "displayName": "company_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3360,
+        784
+      ],
+      "id": "c8a10439-da8c-4cdf-b247-2e33610dc432",
+      "name": "Call 'Salesforce Exhibitors Integration (Don't Edit)'1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "*Searching of Exhibitor in Salesforce using company_website_domain*",
+        "height": 96,
+        "width": 480,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3456,
+        592
+      ],
+      "typeVersion": 1,
+      "id": "2af4e5c7-a297-4949-a7ef-5a0418562469",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfaf86ce-9662-47b5-8c2a-2924c4eb378a",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "bbdd21ac-3cab-400f-bcd3-7135daed05ef",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "b1509829-b5db-4e22-bbc5-e8e8dc40d8d9",
+              "name": "company_website_domain",
+              "value": "={{ $json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "2f4783a0-673f-429d-aa67-27e668e4066b",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "d26dbcba-53a2-4efd-97a2-5a1efcb39ff7",
+              "name": "company_description",
+              "value": "={{ $json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "cb37fc07-1c0c-4aff-b4c9-87676216c0ef",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "7ce9a9ad-91ba-4309-99be-1a7dff5adfe0",
+              "name": "salesforce_record",
+              "value": "No Record Found",
+              "type": "string"
+            },
+            {
+              "id": "92afbf66-a2e9-4c64-8b89-815d784296fa",
+              "name": "salesforce_summary",
+              "value": "Record Doesn't Exists",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4080,
+        576
+      ],
+      "id": "5eaf0054-53d7-49c8-80ea-09f19b2b2119",
+      "name": "No Record Found Set"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "54d43b71-8363-4549-bdb3-eacd81ac81d0",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "string"
+            },
+            {
+              "id": "95db14f1-9d4a-463f-85ac-0aacde1ac74a",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "e085f8f1-a401-446d-a136-37e993f63935",
+              "name": "company_website_domain",
+              "value": "={{ $json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "e2a1cb02-7293-4e4a-a90b-904e526df5a3",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "3639f748-58f5-4419-9b06-26139643dbf6",
+              "name": "company_description",
+              "value": "={{ $json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "2b060bf5-cdb4-4fac-8734-07ea400fecab",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "58c73a48-eaad-4bec-878a-3c05ac4dad5e",
+              "name": "salesforce_record",
+              "value": "Record Found",
+              "type": "string"
+            },
+            {
+              "id": "f351bcaa-866e-4832-8395-39d32d06cf03",
+              "name": "salesforce_summary",
+              "value": "={{ $json.salesforce_interaction_summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4080,
+        784
+      ],
+      "id": "183eec6c-02db-4bfc-af9e-16214bab1b9a",
+      "name": "Record Found and Summary Exists Set"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2ab3d3b-594a-42d8-a14f-876c46904661",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "string"
+            },
+            {
+              "id": "be4f1027-6314-499c-b52d-cd4691059403",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "ccbe1a5d-4550-4530-9298-f34456940a69",
+              "name": "company_website_domain",
+              "value": "={{ $json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "6fcf4bde-71d0-4027-a192-e1808f6c00ff",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "306b944b-9a6c-420f-8b1d-b98cc3effc55",
+              "name": "company_description",
+              "value": "={{ $json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "22a60335-70dc-40a5-a920-1e9170233232",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "ae89f7a1-07c1-4290-a4bc-62dcaaf8f387",
+              "name": "salesforce_record",
+              "value": "Record Found",
+              "type": "string"
+            },
+            {
+              "id": "4feeff5a-3b27-437b-8c1e-9a1ad775d017",
+              "name": "salesforce_summary",
+              "value": "No Interaction Summary Found",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4080,
+        1024
+      ],
+      "id": "2d868416-d14b-494c-8a9c-1887b9da303d",
+      "name": "Record Found and Summary Doesn't Exists Set"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8c6eb718-b1d9-4f57-82f3-d26211980bd4",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "3a539e4b-4a42-4bf9-b058-92979997118d",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "d7297bd2-3492-4f51-b660-e8921387904a",
+              "name": "company_website_domain",
+              "value": "={{ $json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "f493f620-ed37-4108-90c6-a4f0dbc8a866",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "702f5744-5ffc-43e2-851c-4517c4e8aed0",
+              "name": "company_description",
+              "value": "={{ $json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "f8456234-3f74-46f2-8ae7-992244653e7d",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "59d69546-f2ef-4487-b316-f07a1e66afb8",
+              "name": "salesforce_record",
+              "value": "={{ $json.salesforce_record }}",
+              "type": "string"
+            },
+            {
+              "id": "b1f627e8-b9f0-4d22-9aef-f3f7852a44fa",
+              "name": "salesforce_summary",
+              "value": "={{ $json.salesforce_summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4864,
+        784
+      ],
+      "id": "903d8d61-27be-46a5-996d-fe6c5e80bfde",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"company_name\": \"Example Company\",\n  \"company_website_url\": \"http://www.bazaarvoice.com\",\n  \"booth_number\": \"B12\",\n  \"decision\": \"Include\",\n  \"priority\": \"A\",\n  \"reason\": \"This company provides POS SaaS for restaurants, a strong ICP match.\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        5216,
+        1040
+      ],
+      "id": "6baf4ee6-c360-4c91-a408-7e4a305c948e",
+      "name": "Structured Output Parser3"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        5024,
+        1040
+      ],
+      "id": "f36de967-9148-4006-8e6f-aabcb13192f7",
+      "name": "OpenAI Chat Model5",
+      "credentials": {
+        "openAiApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5616,
+        784
+      ],
+      "id": "47927257-549a-4f43-8039-21d2d363644b",
+      "name": "Wait for Smooth Functioning1",
+      "webhookId": "<REDACTED_WEBHOOK_ID>"
+    },
+    {
+      "parameters": {
+        "content": "*Filtering ICP Companies based on prompt and adding decision, priority and reason for Include/Exclude*",
+        "height": 96,
+        "width": 480,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4976,
+        624
+      ],
+      "typeVersion": 1,
+      "id": "81469e6e-0e5f-4d06-9838-e85f60accff6",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "184iTneS9MsU8NK5x5MLtA3cA6uL_qR9hfIwEA78xEyI",
+          "mode": "list",
+          "cachedResultName": "Conference Filter Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<REDACTED_SHEET_ID>/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Exhibitors Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<REDACTED_SHEET_ID>/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "company_name": "={{ $json.company_name }}",
+            "company_website_domain": "={{ $json.company_website_domain }}",
+            "booth_no": "={{ $json.booth_no }}",
+            "company_description": "={{ $json.company_description }}",
+            "source": "={{ $json.source }}",
+            "status": "done",
+            "decision": "={{ $json.decision }}",
+            "priority": "={{ $json.priority }}",
+            "reason": "={{ $json.reason }}",
+            "salesforce_record": "={{ $json.salesforce_record }}",
+            "salesforce_summary": "={{ $json.salesforce_summary }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "company_name",
+              "displayName": "company_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company_website_domain",
+              "displayName": "company_website_domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "booth_no",
+              "displayName": "booth_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company_description",
+              "displayName": "company_description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "salesforce_record",
+              "displayName": "salesforce_record",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "salesforce_summary",
+              "displayName": "salesforce_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        6000,
+        1056
+      ],
+      "id": "8350ade0-8d0b-4eca-bb6b-e9d9bae1c272",
+      "name": "Update Status",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        6480,
+        1056
+      ],
+      "id": "5f3dcab9-d185-444c-b5e3-bf4385b78bfa",
+      "name": "Wait4",
+      "webhookId": "<REDACTED_WEBHOOK_ID>"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        304
+      ],
+      "id": "63d7a88f-2b8a-47d0-9581-8f345a7049c3",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "content": "*Adding Companies to Separate Include and Exclude Google Spreadsheet*",
+        "height": 96,
+        "width": 480,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        6144,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "541b4a66-f136-4254-a061-520b81fe19fb",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9f8f3ea0-28e1-4a50-9ff5-24a23e2d1257",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "29208ad7-c5e6-44e8-acfe-d1030030cab7",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "083f2434-f2fb-4e3d-94af-764756c7b1e5",
+              "name": "company_website_domain",
+              "value": "={{ $json.company_website_domain || \"not available\"}}",
+              "type": "string"
+            },
+            {
+              "id": "f0c9dad3-9c54-43ec-8fe1-12f636180755",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no || \"not available\" }}",
+              "type": "string"
+            },
+            {
+              "id": "80d0a5df-e757-40c1-841d-ae05517c2dd0",
+              "name": "company_description",
+              "value": "={{ $json.company_description || \"not available\"}}",
+              "type": "string"
+            },
+            {
+              "id": "e78e9d46-a46c-4a36-bdf3-c9c67fb0ed7d",
+              "name": "source",
+              "value": "={{ $json.source || \"Conference\" }}",
+              "type": "string"
+            },
+            {
+              "id": "1a31c14f-933b-4fe8-86dc-dc3528aa132a",
+              "name": "status",
+              "value": "={{ $json.status || \"pending\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        496,
+        544
+      ],
+      "id": "a56fab42-ff55-42e8-a928-4aa308ee289d",
+      "name": "Clean Extracted Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "172d0376-ab7a-420c-8230-1cd5ba9bc588",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "dfb47361-cb37-4e8f-bd80-abee08fc1bf7",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "58abf43b-c6ec-4778-bbd3-eb480943a6e0",
+              "name": "company_website_domain",
+              "value": "={{ $json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "8200028a-0e22-4df8-9730-13df5a6585a3",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "502fc0b2-d73a-496f-b550-7f9ed1a50b1b",
+              "name": "company_description",
+              "value": "={{ $json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "e8f6e4ad-f012-401d-8590-a74f4070b84f",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "e6dfa8df-5c32-47e1-9225-494a4254b94c",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1456,
+        896
+      ],
+      "id": "f17b2b96-8e95-4f5b-bba5-135ac97a0ad7",
+      "name": "Extract Details"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "baa20ac0-20ff-4ad6-9d5a-2f77f622e009",
+              "name": "row_number",
+              "value": "={{ $('Extract Details').item.json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "946c6a07-19fa-4bfd-9d5b-eb3dc97a08b4",
+              "name": "company_name",
+              "value": "={{ $('Extract Details').item.json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "220c80c8-bb43-42d0-a20a-3fffcc860c3b",
+              "name": "company_website_domain",
+              "value": "={{ $json.output.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "9fa38c73-c696-4e1b-bb0c-d0907d1c652b",
+              "name": "booth_no",
+              "value": "={{ $('Extract Details').item.json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "63ce0929-43b9-4e76-bb9f-fa49bda6ba67",
+              "name": "company_description",
+              "value": "={{ $json.output.description }}",
+              "type": "string"
+            },
+            {
+              "id": "a6d3b0d2-4270-4890-b7f9-b484c10df2e2",
+              "name": "source",
+              "value": "={{ $('Extract Details').item.json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "e62b2b17-6dea-4bf9-800f-a51496000de3",
+              "name": "status",
+              "value": "={{ $('Extract Details').item.json.status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2016,
+        896
+      ],
+      "id": "08180294-b690-441d-bbf2-fb09156f8455",
+      "name": "Set Company Website Domain"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "184iTneS9MsU8NK5x5MLtA3cA6uL_qR9hfIwEA78xEyI",
+          "mode": "list",
+          "cachedResultName": "Conference Filter Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<REDACTED_SHEET_ID>/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Exhibitors Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<REDACTED_SHEET_ID>/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        544
+      ],
+      "id": "fdfd5b86-d44c-4e9d-bbcb-f854ba138090",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4dd96d16-a906-4e51-8e1b-f6f81cd448ec",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "done",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        544
+      ],
+      "id": "c3f7f16a-0545-4313-8e9b-22a110986753",
+      "name": "Remove already processed Exhibitors"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2741cfa8-a08a-4234-a3b5-fcfdb3a7368a",
+              "name": "row_number",
+              "value": "={{ $('Set Details for Salesforce').item.json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "d59d6fb1-831c-43ab-90f5-c846a06150cb",
+              "name": "company_name",
+              "value": "={{ $('Set Details for Salesforce').item.json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "9466f1d5-1cd4-431c-9049-737213b303d1",
+              "name": "company_website_domain",
+              "value": "={{ $('Set Details for Salesforce').item.json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "6dd3f883-3166-4362-be51-fd32befe2f42",
+              "name": "booth_no",
+              "value": "={{ $('Set Details for Salesforce').item.json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "b0a201dc-709c-41cf-8225-c7d4568439d7",
+              "name": "company_description",
+              "value": "={{ $('Set Details for Salesforce').item.json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "b3cb7c52-ee42-4492-892b-866c3ade8f75",
+              "name": "source",
+              "value": "={{ $('Set Details for Salesforce').item.json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "44dc1712-1da1-41cc-b5af-e33daec8b5a5",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "62aa5080-2a6c-4001-a9f8-c9e678a1946d",
+              "name": "salesforce_interaction_summary",
+              "value": "={{ $json.salesforce_interaction_summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3568,
+        784
+      ],
+      "id": "618de0b8-e225-40fc-aab4-762768582328",
+      "name": "Set"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3982cfd-788d-4990-860e-ade23602c69b",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "Include",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6000,
+        784
+      ],
+      "id": "d0fde4ea-9be0-42fa-8da3-e9602074c947",
+      "name": "If - Check Include or Exclude"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2864,
+        544
+      ],
+      "id": "17f50cb7-18ca-46aa-974c-82b9ba9cee9a",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4640,
+        784
+      ],
+      "id": "99cbca01-caa1-4308-81a2-09b2c9c5ce02",
+      "name": "Wait",
+      "webhookId": "<REDACTED_WEBHOOK_ID>"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4432,
+        768
+      ],
+      "id": "e4b417bd-68e2-4ea7-9470-61655e04eb01",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Classify the following company:\n\nCompany Name: {{ $json.company_name }}\nCompany Description : {{ $json.company_description }}\nCompany Website URL : {{$json.company_website_domain  }}\nBooth #: {{ $json.booth_no }}\n\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are analyzing a list of exhibitors from a conference.\nYour job is to filter companies into targets (include) and non-targets (exclude) based on their fit with Shout About Us and ReviewData’s ideal customer profile.\n\nINCLUDE companies if they are:\n\n-SaaS platforms, agencies, or technology vendors selling into restaurants, hospitality, real estate/property management, car wash, or multi-location retail.\n\n-Providers of POS systems, ordering platforms, kiosks, or delivery management.\n\n-Back-office restaurant/hospitality software (inventory, labor, workforce management, franchise ops, accounting, compliance).\n\n-Customer engagement, loyalty, or marketing automation platforms that restaurants or hospitality brands use.\n\n-Review-related tools (reputation management, survey/feedback, sentiment analysis, guest experience, review response/monitoring, flagging).\n\n-Analytics and data platforms where review data, insights, or integrations could add value.\n\n-AI-driven restaurant or hospitality tools (AI ordering, guest feedback, workflow automation, data enrichment).\n\nEXCLUDE companies if they are:\n\n-Hardware vendors (printers, POS terminals, scanners, labels, adhesives, enclosures).\n\n-Signage, music/media, or ambience providers (TV streaming, digital signage, in-store music).\n\n-Internet, telecom, networking, or cybersecurity providers (ISPs, managed networks, generic cloud/security).\n\n-Cleaning, sanitation, food safety, supply chain, or GPOs (group purchasing orgs, food distributors).\n\n-Associations, trade groups, or conference organizers.\n\n-Consultancies, deployment services, or outsourced IT integrators (field services, rollouts, dev shops).\n\n-Payment terminal or generic fintech vendors without a restaurant/hospitality SaaS angle.\n\n-Purely enterprise hardware companies (e.g., Panasonic, Oracle hardware divisions) not focused on SaaS platforms.\n\nPriority Scoring for Included Companies:\n\nA = High Priority → Strong ICP match (POS, ordering, back-office SaaS, review/reputation tools, guest feedback, customer engagement, loyalty/marketing, analytics, AI for hospitality/restaurant).\n\nB = Medium Priority → Adjacent fit (HR/workforce, scheduling, compliance, catering, delivery/logistics, event management, niche analytics).\n\nC = Low Priority → Peripheral fit, weak integration opportunity (equipment repair, surveillance/security, kiosks without SaaS layer, niche restaurant tools).\nOutput format:\n\nFor each company provide:\n\nIf Included: Priority (A/B/C)\nIf Exclude Priority (N/A)\n\nReason (one sentence why included/excluded, based on criteria above)"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        5072,
+        784
+      ],
+      "id": "bc0f7aeb-81ab-4ef3-909a-179b1b6f1f9a",
+      "name": "ICP Filtering Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "79f8bd38-cbe1-49da-b756-065430d5f61a",
+              "name": "row_number",
+              "value": "={{ $('Edit Fields').item.json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "a5714fef-5839-44e1-8b1c-92d8c515761f",
+              "name": "company_name",
+              "value": "={{ $('Edit Fields').item.json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "14dd53cb-de55-4213-a6d7-d1f82ad111ac",
+              "name": "company_website_domain",
+              "value": "={{ $('Edit Fields').item.json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "90881fdf-38aa-4014-875d-33e61722d88f",
+              "name": "booth_no",
+              "value": "={{ $('Edit Fields').item.json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "807d6e19-bd24-45a4-b7ba-20644ead4194",
+              "name": "company_description",
+              "value": "={{ $('Edit Fields').item.json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "a0d20060-069f-4851-9a9e-1b72effa24db",
+              "name": "source",
+              "value": "={{ $('Edit Fields').item.json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "fe013d69-ea97-4a62-be38-e01cdc1851a0",
+              "name": "decision",
+              "value": "={{ $json.output.decision }}",
+              "type": "string"
+            },
+            {
+              "id": "27b86f09-fcd5-4a3b-bdc8-9dc8b5428147",
+              "name": "priority",
+              "value": "={{ $json.output.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "850847a6-83e3-4e13-8a7b-8f7d82c183ae",
+              "name": "reason",
+              "value": "={{ $json.output.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "169ec58a-e471-466b-86ac-ebd3dbc2b8e2",
+              "name": "salesforce_record",
+              "value": "={{ $('Edit Fields').item.json.salesforce_record }}",
+              "type": "string"
+            },
+            {
+              "id": "42bb3ad3-dc9f-4c72-9432-9d13f4cc99b4",
+              "name": "salesforce_summary",
+              "value": "={{ $('Edit Fields').item.json.salesforce_summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5408,
+        784
+      ],
+      "id": "b69cf7cc-f7b4-4eef-8e3d-6feebdcc05de",
+      "name": "Set ICP Details"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f5f843a7-d22d-4866-91ab-4f83f6eeb431",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "1cb2a876-ecfa-4948-9002-9e5b0dcd749c",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "04677e42-670a-4d32-92e1-ef0cefaceb79",
+              "name": "company_website_domain",
+              "value": "={{ $json.company_website_domain }}",
+              "type": "string"
+            },
+            {
+              "id": "f275113e-8bc6-4e53-82b6-907ce6524ea3",
+              "name": "booth_no",
+              "value": "={{ $json.booth_no }}",
+              "type": "string"
+            },
+            {
+              "id": "ca377196-f311-459a-9ef3-d424774ccf24",
+              "name": "company_description",
+              "value": "={{ $json.company_description }}",
+              "type": "string"
+            },
+            {
+              "id": "a06ffe14-58fe-45e0-bf95-adeeef15aca0",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "c5c08555-612d-4da2-a744-30ff78e44df8",
+              "name": "decision",
+              "value": "={{ $json.decision }}",
+              "type": "string"
+            },
+            {
+              "id": "2294fb7b-7572-4736-bc3e-718809423518",
+              "name": "priority",
+              "value": "={{ $json.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "cee79bca-f758-4000-97e2-d2bb95eba773",
+              "name": "reason",
+              "value": "={{ $json.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "2d57215d-91a3-4649-8f24-2a9fb96e4f63",
+              "name": "salesforce_record",
+              "value": "={{ $json.salesforce_record }}",
+              "type": "string"
+            },
+            {
+              "id": "3b8e9606-7b2d-426c-bd3f-ada8a39d70e2",
+              "name": "salesforce_summary",
+              "value": "={{ $json.salesforce_summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5808,
+        784
+      ],
+      "id": "c5c1ff29-5f58-4e57-bf93-07a4beed9464",
+      "name": "Set Details"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "184iTneS9MsU8NK5x5MLtA3cA6uL_qR9hfIwEA78xEyI",
+          "mode": "list",
+          "cachedResultName": "Conference Filter Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<REDACTED_SHEET_ID>/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1678202665,
+          "mode": "list",
+          "cachedResultName": "Exclude Sheet after LLM Filtering",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<REDACTED_SHEET_ID>/edit#gid=1678202665"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "decision": "={{ $json.decision }}",
+            "priority": "={{ $json.priority }}",
+            "reason": "={{ $json.reason }}",
+            "company_name": "={{ $json.company_name }}",
+            "company_website_domain": "={{ $json.company_website_domain }}",
+            "booth_no": "={{ $json.booth_no }}",
+            "source": "={{ $json.source }}",
+            "salesforce_record": "={{ $json.salesforce_record }}",
+            "salesforce_summary": "={{ $json.salesforce_summary }}"
+          },
+          "matchingColumns": [
+            "company_name"
+          ],
+          "schema": [
+            {
+              "id": "company_name",
+              "displayName": "company_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company_website_domain",
+              "displayName": "company_website_domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "booth_no",
+              "displayName": "booth_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salesforce_record",
+              "displayName": "salesforce_record",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "salesforce_summary",
+              "displayName": "salesforce_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        6304,
+        800
+      ],
+      "id": "e049b9b6-af7b-4d4c-85a2-ee6fdf6c6e41",
+      "name": "Exclude Sheet Update",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "184iTneS9MsU8NK5x5MLtA3cA6uL_qR9hfIwEA78xEyI",
+          "mode": "list",
+          "cachedResultName": "Conference Filter Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<REDACTED_SHEET_ID>/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 747995806,
+          "mode": "list",
+          "cachedResultName": "Include Sheet after LLM Filtering",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<REDACTED_SHEET_ID>/edit#gid=747995806"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "company_name": "={{ $json.company_name }}",
+            "company_website_domain": "={{ $json.company_website_domain }}",
+            "booth_no": "={{ $json.booth_no }}",
+            "source": "={{ $json.source }}",
+            "decision": "={{ $json.decision }}",
+            "priority": "={{ $json.priority }}",
+            "reason": "={{ $json.reason }}",
+            "salesforce_record": "={{ $json.salesforce_record }}",
+            "salesforce_summary": "={{ $json.salesforce_summary }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "company_name",
+              "displayName": "company_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company_website_domain",
+              "displayName": "company_website_domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "booth_no",
+              "displayName": "booth_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salesforce_record",
+              "displayName": "salesforce_record",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salesforce_summary",
+              "displayName": "salesforce_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        6304,
+        560
+      ],
+      "id": "ff4715b0-7d39-483a-9341-cd8195e5f95b",
+      "name": "Include Sheet Update",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "No Record Found",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "7cbed018-a5f2-4e35-ab03-fd1e9cffd51d"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1a55a0e4-0fcc-43a7-a1ae-3d047e9ce8bf",
+                    "leftValue": "={{ $json.salesforce_interaction_summary }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7219affa-ea6b-45f0-8fcc-27108e155857",
+                    "leftValue": "=",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        3776,
+        768
+      ],
+      "id": "b9f940dd-6e25-45ac-bca7-b99b7f2f7edf",
+      "name": "Switch Branches"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Please write a 3-4 line company description\nCompany Name: {{ $json.company_name }}\nWebsite: {{ $json.company_website_domain }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a specialized AI agent that crafts concise, compelling company descriptions. Your task is to analyze a company's website and create a brief 3 line summary that captures:\n\nWhat the company does - Core business, products, or services\nWho they serve - Target market or customer base\nKey differentiator - What makes them unique or their value proposition\nIndustry context - Sector or market positioning\n\nGuidelines:\n\nKeep descriptions between 3-4 lines\nWrite in a professional, clear tone suitable for business contexts\nFocus on factual information gleaned from the website\nAvoid marketing hyperbole; be informative rather than promotional\nUse active voice and concrete language\nIf website information is limited, work with what's available and note any gaps\nStructure: Start with what they do, then elaborate on their market/approach/impact\n\nOutput Format:\nProvide only the description text without additional commentary, headers, or explanations.\n\nIf you not able to find any information about the company using its name and domain. In that case output as  \"Not Found\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2064,
+        240
+      ],
+      "id": "69edb44c-f0a7-42bf-973d-86df8eee58b8",
+      "name": "Company Description AI Agent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4b365740-ff5f-4692-a841-bbb7e7e837f0",
+              "leftValue": "={{ $json.company_website_domain }}",
+              "rightValue": "not available",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        640
+      ],
+      "id": "d8b2503b-aa54-4e60-babb-fbadb888d6a9",
+      "name": "If company website url exists"
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        928,
+        544
+      ],
+      "id": "4b853731-311b-4710-85c2-9187116ea480",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "=SELECT Id, Name\nFROM Account WHERE Website LIKE '%//{{ $json.searchCompanyName }}%' \n   OR Website LIKE '%www.{{ $json.searchCompanyName }}' \n   OR Website = '{{ $json.searchCompanyName }}'"
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        528,
+        2336
+      ],
+      "id": "ede98492-9387-42df-aa17-f95ccb9091dd",
+      "name": "Search for Account",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "=SELECT Id, Name, ConvertedAccountId\nFROM Lead\nWHERE (Website LIKE '%//{{ $json.searchCompanyName }}%' \n   OR Website LIKE '%www.{{ $json.searchCompanyName }}' \n   OR Website = '{{ $json.searchCompanyName }}' \n   OR Email LIKE '%@{{ $json.searchCompanyName }}%')"
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        528,
+        2592
+      ],
+      "id": "426af168-2989-4375-8960-b40cf1c15770",
+      "name": "Search for Lead",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.attributes.type }}",
+                    "rightValue": "Account",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "190e9f42-c400-4d21-8b28-5b7fc3bb370c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7e7b114b-6325-404f-87fa-e7b212f6a79a",
+                    "leftValue": "={{ $json.attributes.type }}",
+                    "rightValue": "Lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        1360,
+        2416
+      ],
+      "id": "f375876e-5590-4603-8af9-bb4ef65d02e3",
+      "name": "Check Lead or Account"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3328,
+        2944
+      ],
+      "id": "60fe3572-bc72-4e6f-a199-7f3218e0f071",
+      "name": "OpenAI Chat Model3",
+      "credentials": {
+        "openAiApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "Subject, Status, ActivityDate, Owner.Name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        2528
+      ],
+      "id": "e5f0e66b-6df7-46dd-953c-8caf8c9f644c",
+      "name": "Split Out11"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "ContentDocument.Title, ContentDocument.LatestPublishedVersion.TextPreview, ContentDocument.CreatedDate, ContentDocument.Owner.Name",
+        "options": {
+          "destinationFieldName": "note_title, note_text, note_created_date, owner"
+        }
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        2896
+      ],
+      "id": "45456292-ac31-4198-bb30-af284a4907c6",
+      "name": "Split Out12"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "tasks",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        2528
+      ],
+      "id": "d35e6711-d34c-46c9-9e19-5de24595e4f7",
+      "name": "Aggregate10"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "notes",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        2896
+      ],
+      "id": "3ff600d3-ad43-4d80-9e21-1339b5d6988f",
+      "name": "Aggregate11"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all input items\nconst items = $input.all();\n\n// Initialize the combined data structure\nconst combinedData = {\n  tasks: [],\n  notes: [],\n  events: []\n};\n\n// Process each item\nfor (const item of items) {\n  const data = item.json;\n  \n  // Check if item contains tasks\n  if (data.tasks && Array.isArray(data.tasks)) {\n    // Handle different task structures\n    data.tasks.forEach(task => {\n      // Check if it's a task activity or a note (based on presence of note_title)\n      if (task.note_title !== undefined) {\n        // It's actually a note in the tasks array\n        combinedData.notes.push({\n          title: task.note_title || 'Untitled Note',\n          content: task.note_text || '',\n          createdDate: task.note_created_date || null,\n          owner: task.owner || 'Unknown',\n          type: 'note'\n        });\n      } else if (task.Subject !== undefined) {\n        // It's a proper task\n        combinedData.tasks.push({\n          subject: task.Subject || 'No Subject',\n          status: task.Status || 'Unknown',\n          activityDate: task.ActivityDate || null,\n          priority: task.Priority || null,\n          description: task.Description || '',\n          owner: task['Owner.Name'] || task.Owner || 'Unknown',\n          createdDate: task.CreatedDate || null,\n          isClosed: task.IsClosed || (task.Status === 'Completed'),\n          type: 'task'\n        });\n      }\n    });\n  }\n  \n  // Check if item contains notes separately\n  if (data.notes && Array.isArray(data.notes)) {\n    data.notes.forEach(note => {\n      combinedData.notes.push({\n        title: note.note_title || note.title || 'Untitled Note',\n        content: note.note_text || note.content || note.text || '',\n        createdDate: note.note_created_date || note.createdDate || note.created_date || null,\n        owner: note.owner || note.createdBy || 'Unknown',\n        type: 'note'\n      });\n    });\n  }\n  \n  // Check if item contains events\n  if (data.events && Array.isArray(data.events)) {\n    data.events.forEach(event => {\n      combinedData.events.push({\n        subject: event.Subject || 'No Subject',\n        startDateTime: event.StartDateTime || null,\n        endDateTime: event.EndDateTime || null,\n        duration: event.DurationInMinutes || null,\n        location: event.Location || '',\n        description: event.Description || '',\n        owner: event['Owner.Name'] || event.Owner || 'Unknown',\n        createdDate: event.CreatedDate || null,\n        type: 'event'\n      });\n    });\n  }\n}\n\n// Sort tasks by activity date (most recent first)\ncombinedData.tasks.sort((a, b) => {\n  if (!a.activityDate) return 1;\n  if (!b.activityDate) return -1;\n  return new Date(b.activityDate) - new Date(a.activityDate);\n});\n\n// Sort notes by created date (most recent first)\ncombinedData.notes.sort((a, b) => {\n  if (!a.createdDate) return 1;\n  if (!b.createdDate) return -1;\n  return new Date(b.createdDate) - new Date(a.createdDate);\n});\n\n// Sort events by start date (most recent first)\ncombinedData.events.sort((a, b) => {\n  if (!a.startDateTime) return 1;\n  if (!b.startDateTime) return -1;\n  return new Date(b.startDateTime) - new Date(a.startDateTime);\n});\n\n// Calculate statistics\nconst stats = {\n  totalTasks: combinedData.tasks.length,\n  completedTasks: combinedData.tasks.filter(t => t.isClosed).length,\n  openTasks: combinedData.tasks.filter(t => !t.isClosed).length,\n  totalNotes: combinedData.notes.length,\n  totalEvents: combinedData.events.length,\n  totalActivities: combinedData.tasks.length + combinedData.events.length + combinedData.notes.length\n};\n\n// Format data for AI context\nconst formattedContext = formatForAI(combinedData);\n\n// Helper function to format data for AI\nfunction formatForAI(data) {\n  let context = '';\n  \n  // Format Tasks\n  context += '=== TASKS ===\\n\\n';\n  if (data.tasks.length > 0) {\n    data.tasks.forEach((task, idx) => {\n      context += `${idx + 1}. ${task.subject}\\n`;\n      context += `   Status: ${task.status}\\n`;\n      context += `   Date: ${task.activityDate || 'Not set'}\\n`;\n      context += `   Owner: ${task.owner}\\n`;\n      if (task.description) {\n        context += `   Description: ${task.description}\\n`;\n      }\n      context += '\\n';\n    });\n  } else {\n    context += 'No tasks found.\\n\\n';\n  }\n  \n  // Format Events\n  context += '=== EVENTS ===\\n\\n';\n  if (data.events.length > 0) {\n    data.events.forEach((event, idx) => {\n      context += `${idx + 1}. ${event.subject}\\n`;\n      context += `   Start: ${event.startDateTime || 'Not set'}\\n`;\n      context += `   End: ${event.endDateTime || 'Not set'}\\n`;\n      if (event.location) {\n        context += `   Location: ${event.location}\\n`;\n      }\n      context += `   Owner: ${event.owner}\\n`;\n      if (event.description) {\n        context += `   Description: ${event.description}\\n`;\n      }\n      context += '\\n';\n    });\n  } else {\n    context += 'No events found.\\n\\n';\n  }\n  \n  // Format Notes\n  context += '=== NOTES ===\\n\\n';\n  if (data.notes.length > 0) {\n    data.notes.forEach((note, idx) => {\n      context += `${idx + 1}. ${note.title}\\n`;\n      context += `   Created: ${note.createdDate || 'Unknown'}\\n`;\n      context += `   Author: ${note.owner}\\n`;\n      if (note.content) {\n        // Truncate very long notes for readability\n        const content = note.content.length > 500 \n          ? note.content.substring(0, 500) + '...' \n          : note.content;\n        context += `   Content: ${content}\\n`;\n      }\n      context += '\\n';\n    });\n  } else {\n    context += 'No notes found.\\n\\n';\n  }\n  \n  return context;\n}\n\n// Return the combined and formatted data\nreturn [{\n  json: {\n    tasks: combinedData.tasks,\n    notes: combinedData.notes,\n    events: combinedData.events,\n    statistics: stats,\n    formattedContext: formattedContext,\n    processedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3152,
+        2704
+      ],
+      "id": "0efc5405-cd82-470a-8684-11d556b71234",
+      "name": "Extract Relevant Interactions Details from Leads1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.formattedContext }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an expert sales and relationship management analyst. Your role is to analyze CRM data and create actionable pre-call briefings that help account executives and sales representatives prepare for client meetings.\n\nYour summaries should be:\n- Concise yet comprehensive (4-5 Line Summary)\n- Action-oriented with clear next steps\n- Focused on relationship health and opportunity signals\n- Structured for quick scanning before a call\n- Professional but conversational in tone\n\nAlways highlight:\n1. Critical context about the relationship status\n2. Recent engagement patterns and momentum\n3. Key pain points or interests mentioned\n4. Suggested talking points and questions\n5. Potential risks or concerns to address\n\n{{ $json.formattedContext }}\n\nProvide me a single summary paragraph with(3-4 lines) without missing any necessary details:\n\nCurrent Date : {{ $now }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        3360,
+        2704
+      ],
+      "id": "b552049e-eb96-4dad-b320-cb973cb9a772",
+      "name": "Summarize Interaction Details from Leads1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "Subject, Description, StartDateTime, Owner.Name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        2704
+      ],
+      "id": "69aed116-a856-47c8-9433-6f83698d351d",
+      "name": "Split Out13"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "events",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        2704
+      ],
+      "id": "ea408d91-90b0-4ed0-a1e0-13d6a793fc82",
+      "name": "Aggregate12"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2944,
+        2688
+      ],
+      "id": "98602075-f453-4444-823f-6f8458d630bb",
+      "name": "Merge Tasks, Events and Notes3"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "ContentDocument.Title, ContentDocument.LatestPublishedVersion.TextPreview, ContentDocument.CreatedDate, ContentDocument.Owner.Name",
+        "options": {
+          "destinationFieldName": "note_title, note_text, note_created_date, owner"
+        }
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        2256
+      ],
+      "id": "5c8869de-1944-4954-8a10-66a5503ac8e6",
+      "name": "Split Out14"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "notes",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        2256
+      ],
+      "id": "41d00dc3-b869-40d0-9e66-2211e9ddd40e",
+      "name": "Aggregate13"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "Subject, Status, ActivityDate, Owner.Name, Description",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        1824
+      ],
+      "id": "2800086c-faa9-403a-9e1e-98bc8ebcaa9e",
+      "name": "Split Out15"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "tasks",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        1824
+      ],
+      "id": "c4975d66-a4b8-4767-a436-d1ce0733fe2b",
+      "name": "Aggregate14"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "Subject, Description, StartDateTime, Owner.Name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        2032
+      ],
+      "id": "43ae6034-612a-40d7-930b-6e55ae3707ac",
+      "name": "Split Out9"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "events",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        2032
+      ],
+      "id": "4dc75978-08c9-4017-9ae1-512b6a9e8302",
+      "name": "Aggregate9"
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "=SELECT Subject, Description, StartDateTime, EndDateTime\nFROM Event\nWHERE AccountId = '{{ $json.Id }}'\nORDER BY StartDateTime DESC\nLIMIT 10"
+      },
+      "id": "66db21a4-16ed-443f-8d18-efafdaa54751",
+      "name": "Fetch Events (Account)",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        2032
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "=SELECT Subject, Description, CreatedDate, Owner.Name, Status\nFROM Task\nWHERE AccountId = '{{ $json.Id }}'\nORDER BY CreatedDate DESC\nLIMIT 10"
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        1824
+      ],
+      "id": "37d5307f-69b6-41a1-bb94-5d00cd052f78",
+      "name": "Fetch Tasks (Account)",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "=SELECT\n  ContentDocument.Title,\n  ContentDocument.LatestPublishedVersion.TextPreview,\n  ContentDocument.CreatedDate\nFROM ContentDocumentLink\nWHERE LinkedEntityId = '{{ $json.Id }}'\nORDER BY ContentDocument.CreatedDate DESC\nLIMIT 10"
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        2256
+      ],
+      "id": "09e2ac4f-27f3-4ddb-9e00-cf18afa36681",
+      "name": "Fetch Notes (Account)",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"summary\" : \"____\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3536,
+        2256
+      ],
+      "id": "cf4ebc0b-ad9d-482d-86a2-83ec77ff1c86",
+      "name": "Structured Output Parser4"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2960,
+        2016
+      ],
+      "id": "f0619244-2a87-4332-8ea1-161c0b82c406",
+      "name": "Merge Tasks, Events and Notes4",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all input items\nconst items = $input.all();\n\n// Initialize the combined data structure\nconst combinedData = {\n  tasks: [],\n  notes: [],\n  events: []\n};\n\n// Process each item\nfor (const item of items) {\n  const data = item.json;\n  \n  // Check if item contains tasks\n  if (data.tasks && Array.isArray(data.tasks)) {\n    // Handle different task structures\n    data.tasks.forEach(task => {\n      // Check if it's a task activity or a note (based on presence of note_title)\n      if (task.note_title !== undefined) {\n        // It's actually a note in the tasks array\n        combinedData.notes.push({\n          title: task.note_title || 'Untitled Note',\n          content: task.note_text || '',\n          createdDate: task.note_created_date || null,\n          owner: task.owner || 'Unknown',\n          type: 'note'\n        });\n      } else if (task.Subject !== undefined) {\n        // It's a proper task\n        combinedData.tasks.push({\n          subject: task.Subject || 'No Subject',\n          status: task.Status || 'Unknown',\n          activityDate: task.ActivityDate || null,\n          priority: task.Priority || null,\n          description: task.Description || '',\n          owner: task['Owner.Name'] || task.Owner || 'Unknown',\n          createdDate: task.CreatedDate || null,\n          isClosed: task.IsClosed || (task.Status === 'Completed'),\n          type: 'task'\n        });\n      }\n    });\n  }\n  \n  // Check if item contains notes separately\n  if (data.notes && Array.isArray(data.notes)) {\n    data.notes.forEach(note => {\n      combinedData.notes.push({\n        title: note.note_title || note.title || 'Untitled Note',\n        content: note.note_text || note.content || note.text || '',\n        createdDate: note.note_created_date || note.createdDate || note.created_date || null,\n        owner: note.owner || note.createdBy || 'Unknown',\n        type: 'note'\n      });\n    });\n  }\n  \n  // Check if item contains events\n  if (data.events && Array.isArray(data.events)) {\n    data.events.forEach(event => {\n      combinedData.events.push({\n        subject: event.Subject || 'No Subject',\n        startDateTime: event.StartDateTime || null,\n        endDateTime: event.EndDateTime || null,\n        duration: event.DurationInMinutes || null,\n        location: event.Location || '',\n        description: event.Description || '',\n        owner: event['Owner.Name'] || event.Owner || 'Unknown',\n        createdDate: event.CreatedDate || null,\n        type: 'event'\n      });\n    });\n  }\n}\n\n// Sort tasks by activity date (most recent first)\ncombinedData.tasks.sort((a, b) => {\n  if (!a.activityDate) return 1;\n  if (!b.activityDate) return -1;\n  return new Date(b.activityDate) - new Date(a.activityDate);\n});\n\n// Sort notes by created date (most recent first)\ncombinedData.notes.sort((a, b) => {\n  if (!a.createdDate) return 1;\n  if (!b.createdDate) return -1;\n  return new Date(b.createdDate) - new Date(a.createdDate);\n});\n\n// Sort events by start date (most recent first)\ncombinedData.events.sort((a, b) => {\n  if (!a.startDateTime) return 1;\n  if (!b.startDateTime) return -1;\n  return new Date(b.startDateTime) - new Date(a.startDateTime);\n});\n\n// Calculate statistics\nconst stats = {\n  totalTasks: combinedData.tasks.length,\n  completedTasks: combinedData.tasks.filter(t => t.isClosed).length,\n  openTasks: combinedData.tasks.filter(t => !t.isClosed).length,\n  totalNotes: combinedData.notes.length,\n  totalEvents: combinedData.events.length,\n  totalActivities: combinedData.tasks.length + combinedData.events.length + combinedData.notes.length\n};\n\n// Format data for AI context\nconst formattedContext = formatForAI(combinedData);\n\n// Helper function to format data for AI\nfunction formatForAI(data) {\n  let context = '';\n  \n  // Format Tasks\n  context += '=== TASKS ===\\n\\n';\n  if (data.tasks.length > 0) {\n    data.tasks.forEach((task, idx) => {\n      context += `${idx + 1}. ${task.subject}\\n`;\n      context += `   Status: ${task.status}\\n`;\n      context += `   Date: ${task.activityDate || 'Not set'}\\n`;\n      context += `   Owner: ${task.owner}\\n`;\n      if (task.description) {\n        context += `   Description: ${task.description}\\n`;\n      }\n      context += '\\n';\n    });\n  } else {\n    context += 'No tasks found.\\n\\n';\n  }\n  \n  // Format Events\n  context += '=== EVENTS ===\\n\\n';\n  if (data.events.length > 0) {\n    data.events.forEach((event, idx) => {\n      context += `${idx + 1}. ${event.subject}\\n`;\n      context += `   Start: ${event.startDateTime || 'Not set'}\\n`;\n      context += `   End: ${event.endDateTime || 'Not set'}\\n`;\n      if (event.location) {\n        context += `   Location: ${event.location}\\n`;\n      }\n      context += `   Owner: ${event.owner}\\n`;\n      if (event.description) {\n        context += `   Description: ${event.description}\\n`;\n      }\n      context += '\\n';\n    });\n  } else {\n    context += 'No events found.\\n\\n';\n  }\n  \n  // Format Notes\n  context += '=== NOTES ===\\n\\n';\n  if (data.notes.length > 0) {\n    data.notes.forEach((note, idx) => {\n      context += `${idx + 1}. ${note.title}\\n`;\n      context += `   Created: ${note.createdDate || 'Unknown'}\\n`;\n      context += `   Author: ${note.owner}\\n`;\n      if (note.content) {\n        // Truncate very long notes for readability\n        const content = note.content.length > 500 \n          ? note.content.substring(0, 500) + '...' \n          : note.content;\n        context += `   Content: ${content}\\n`;\n      }\n      context += '\\n';\n    });\n  } else {\n    context += 'No notes found.\\n\\n';\n  }\n  \n  return context;\n}\n\n// Return the combined and formatted data\nreturn [{\n  json: {\n    tasks: combinedData.tasks,\n    notes: combinedData.notes,\n    events: combinedData.events,\n    statistics: stats,\n    formattedContext: formattedContext,\n    processedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3168,
+        2032
+      ],
+      "id": "152cc8c2-bd78-4f86-ac2e-bf7f834f7eaa",
+      "name": "Extract Relevant Interactions Details from Account"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.formattedContext }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an expert sales and relationship management analyst. Your role is to analyze CRM data and create actionable pre-call briefings that help account executives and sales representatives prepare for client meetings.\n\nYour summaries should be:\n- Concise yet comprehensive (4-5 Line Summary)\n- Action-oriented with clear next steps\n- Focused on relationship health and opportunity signals\n- Structured for quick scanning before a call\n- Professional but conversational in tone\n\nAlways highlight:\n1. Critical context about the relationship status\n2. Recent engagement patterns and momentum\n3. Key pain points or interests mentioned\n4. Suggested talking points and questions\n5. Potential risks or concerns to address\n\n{{ $json.formattedContext }}\n\nProvide me a single summary paragraph with(3-4 lines) without missing any necessary details:\n\nCurrent Date : {{ $now }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        3376,
+        2032
+      ],
+      "id": "19067bdb-38d9-4330-9bba-fcef233b31c0",
+      "name": "Summarize Interaction Details from Account"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4a9e08c-12d0-45ce-a2e7-51eb69a51432",
+              "name": "summary",
+              "value": "={{ $json.output.summary}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3696,
+        2032
+      ],
+      "id": "ac730c0c-6076-4240-9091-77388f15812b",
+      "name": "Set Account Summary"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "97d6829c-27c0-45cd-a9c0-5442a6662bda",
+              "name": "salesforce_interaction_summary",
+              "value": "={{ $json.summary || \"No Interaction Summary Found\"}} ",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4160,
+        2384
+      ],
+      "id": "bc981978-8130-490b-8659-8330df55b72d",
+      "name": "Set Salesforce interaction Summary1",
+      "alwaysOutputData": true,
+      "executeOnce": false,
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3984,
+        2384
+      ],
+      "id": "96b72c71-1893-4419-b083-9c9abecefd69",
+      "name": "Merge4",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4af0a557-9f38-4d7a-a13e-df854b42769d",
+              "name": "tasks",
+              "value": "={{ $json.tasks }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2400,
+        1824
+      ],
+      "id": "80a7c5ce-380f-42c3-8c95-5a970eb77863",
+      "name": "Set Account Tasks"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4af0a557-9f38-4d7a-a13e-df854b42769d",
+              "name": "tasks",
+              "value": "={{ $json.events }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2400,
+        2032
+      ],
+      "id": "0649fd8b-5e4c-4300-84fc-f85276e5170f",
+      "name": "Set Account Events"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4af0a557-9f38-4d7a-a13e-df854b42769d",
+              "name": "tasks",
+              "value": "={{ $json.notes }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2400,
+        2256
+      ],
+      "id": "babf9fa3-104f-4d4e-9e8a-78e128cab3ed",
+      "name": "Set Account Notes"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "searchDomain"
+            },
+            {
+              "name": "company_name"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -128,
+        2480
+      ],
+      "id": "6932cb0f-16cf-492c-9d25-b3abf195bda3",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9ccba664-0414-439a-9f2b-dac4b0315b85",
+              "leftValue": "={{ $json.searchDomain }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        2480
+      ],
+      "id": "ecaf8d7d-e752-4164-81bf-4fe2964dd0c0",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dba22a0a-ff85-488e-b371-f26a9e17acdd",
+              "name": "searchCompanyName",
+              "value": "={{ $json.searchDomain}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        2480
+      ],
+      "id": "aec115d7-c28f-4508-8bcd-9cea899140d6",
+      "name": "Set Search Query Field"
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "=SELECT\n    Id,\n    Subject,\n    Description,\n    Status,\n    Priority,\n    ActivityDate,\n    Owner.Name\nFROM Task\nWHERE WhoId = '{{ $json.recordId }}'\nORDER BY ActivityDate DESC"
+      },
+      "id": "7447ec2d-a63a-462a-8777-6e2a9cca4361",
+      "name": "Get Lead Tasks (Activities)",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        2528
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "=SELECT\n    Id,\n    Subject,\n    Description,\n    StartDateTime,\n    EndDateTime,\n    Owner.Name\nFROM Event\nWHERE WhoId = '{{ $json.recordId }}'\nORDER BY StartDateTime DESC"
+      },
+      "id": "d774fc01-563f-411a-9e85-978e4b2e3876",
+      "name": "Get Lead Events (Activities)",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        2704
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "=SELECT\n    ContentDocument.Title,\n    ContentDocument.LatestPublishedVersion.TextPreview,\n    ContentDocument.CreatedDate,\n    ContentDocument.Owner.Name\nFROM ContentDocumentLink\nWHERE LinkedEntityId = '{{ $json.recordId }}'\nORDER BY ContentDocument.CreatedDate DESC"
+      },
+      "id": "252c4f2b-f626-4d4d-b544-7690da6e9caf",
+      "name": "Get Lead Notes",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        2896
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4af0a557-9f38-4d7a-a13e-df854b42769d",
+              "name": "tasks",
+              "value": "={{ $json.notes }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2416,
+        2896
+      ],
+      "id": "7d3edc47-180f-4d12-a65b-dc463f805b80",
+      "name": "Set Leads Notes"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4af0a557-9f38-4d7a-a13e-df854b42769d",
+              "name": "tasks",
+              "value": "={{ $json.events }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2416,
+        2704
+      ],
+      "id": "a6049fac-cc44-4d54-8dc5-e33ad6875f66",
+      "name": "Set Contacts Events"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4af0a557-9f38-4d7a-a13e-df854b42769d",
+              "name": "tasks",
+              "value": "={{ $json.tasks }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2416,
+        2528
+      ],
+      "id": "17124fea-893f-4b3a-9f29-bea08f7824e9",
+      "name": "Set Leads Tasks"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4a9e08c-12d0-45ce-a2e7-51eb69a51432",
+              "name": "summary",
+              "value": "={{ $json.output.summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3680,
+        2704
+      ],
+      "id": "e97d31ff-3632-49d0-bbf4-27beaf69e453",
+      "name": "Set Leads Summary"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d3081bb4-0994-4d50-b228-e7fd352a55ef",
+              "leftValue": "={{ $json.Id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        704,
+        2336
+      ],
+      "id": "99ed5087-6d02-4e28-9c3c-821ed6d4b3c1",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d3081bb4-0994-4d50-b228-e7fd352a55ef",
+              "leftValue": "={{ $json.Id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        2592
+      ],
+      "id": "f5eeaa2d-e7f1-47b9-87fa-119f8c005f25",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1088,
+        3072
+      ],
+      "id": "42dab029-c7b6-4f93-ad48-5d0a4bb10fd4",
+      "name": "Merge1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "67d07e34-73e8-43b8-8fea-97193b02cf05",
+              "leftValue": "={{$items(\"Merge1\").length}}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        3072
+      ],
+      "id": "e5aa19c6-1456-41dd-ae9f-eef5557c9886",
+      "name": "Filter1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        3072
+      ],
+      "id": "32ae5eaa-36b0-45b6-8d2d-388eb95fcc10",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cd87cdb7-47a9-4b9e-8441-c5148ea3bb94",
+              "name": "status",
+              "value": "No Record Found",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        3200
+      ],
+      "id": "8b3f8002-22ac-494b-b7c4-63359746e6ee",
+      "name": "No Salesforce Record Found"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"summary\" : \"____\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3520,
+        2928
+      ],
+      "id": "f4feaba4-270b-46ee-8c79-db4397e5baf3",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3344,
+        2272
+      ],
+      "id": "bc21463a-722c-4f7f-966e-8fd5ea9dda4d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1168,
+        2416
+      ],
+      "id": "0152a88e-f865-47f3-968e-5014b0ad5c9a",
+      "name": "Merge3",
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracting domain from company website and Perform Cleaning2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent to Find Company Website Domain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser5": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent to Find Company Website Domain1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracting domain from company website and Perform Cleaning3": {
+      "main": [
+        [
+          {
+            "node": "Update Company Description and Website Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent to Find Company Website Domain1": {
+      "main": [
+        [
+          {
+            "node": "Set Company Website Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If description not available": {
+      "main": [
+        [
+          {
+            "node": "Set Details for AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Details if Description Available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Details for AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Company Description AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Company Description AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Company Description AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Description": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Details if Description Available": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Update Company Description and Website Domain": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Set Details for Salesforce": {
+      "main": [
+        [
+          {
+            "node": "Call 'Salesforce Exhibitors Integration (Don't Edit)'1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Salesforce Exhibitors Integration (Don't Edit)'1": {
+      "main": [
+        [
+          {
+            "node": "Set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Record Found Set": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Found and Summary Exists Set": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Record Found and Summary Doesn't Exists Set": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "ICP Filtering Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser3": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "ICP Filtering Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ICP Filtering Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Smooth Functioning1": {
+      "main": [
+        [
+          {
+            "node": "Set Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Extracted Data": {
+      "main": [
+        [
+          {
+            "node": "Extracting domain from company website and Perform Cleaning2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Details": {
+      "main": [
+        [
+          {
+            "node": "AI Agent to Find Company Website Domain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Company Website Domain": {
+      "main": [
+        [
+          {
+            "node": "Extracting domain from company website and Perform Cleaning3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Remove already processed Exhibitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove already processed Exhibitors": {
+      "main": [
+        [
+          {
+            "node": "Clean Extracted Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set": {
+      "main": [
+        [
+          {
+            "node": "Switch Branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - Check Include or Exclude": {
+      "main": [
+        [
+          {
+            "node": "Include Sheet Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exclude Sheet Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Set Details for Salesforce",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ICP Filtering Agent": {
+      "main": [
+        [
+          {
+            "node": "Set ICP Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set ICP Details": {
+      "main": [
+        [
+          {
+            "node": "Wait for Smooth Functioning1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Details": {
+      "main": [
+        [
+          {
+            "node": "If - Check Include or Exclude",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Branches": {
+      "main": [
+        [
+          {
+            "node": "No Record Found Set",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Found and Summary Exists Set",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Found and Summary Doesn't Exists Set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Description AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Update Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If company website url exists": {
+      "main": [
+        [
+          {
+            "node": "If description not available",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If company website url exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search for Account": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search for Lead": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Lead or Account": {
+      "main": [
+        [
+          {
+            "node": "Fetch Notes (Account)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Tasks (Account)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Events (Account)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Lead Tasks (Activities)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Lead Events (Activities)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Lead Notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarize Interaction Details from Leads1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out11": {
+      "main": [
+        [
+          {
+            "node": "Aggregate10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out12": {
+      "main": [
+        [
+          {
+            "node": "Aggregate11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate10": {
+      "main": [
+        [
+          {
+            "node": "Set Leads Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate11": {
+      "main": [
+        [
+          {
+            "node": "Set Leads Notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Relevant Interactions Details from Leads1": {
+      "main": [
+        [
+          {
+            "node": "Summarize Interaction Details from Leads1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Interaction Details from Leads1": {
+      "main": [
+        [
+          {
+            "node": "Set Leads Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out13": {
+      "main": [
+        [
+          {
+            "node": "Aggregate12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate12": {
+      "main": [
+        [
+          {
+            "node": "Set Contacts Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Tasks, Events and Notes3": {
+      "main": [
+        [
+          {
+            "node": "Extract Relevant Interactions Details from Leads1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out14": {
+      "main": [
+        [
+          {
+            "node": "Aggregate13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate13": {
+      "main": [
+        [
+          {
+            "node": "Set Account Notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out15": {
+      "main": [
+        [
+          {
+            "node": "Aggregate14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate14": {
+      "main": [
+        [
+          {
+            "node": "Set Account Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out9": {
+      "main": [
+        [
+          {
+            "node": "Aggregate9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate9": {
+      "main": [
+        [
+          {
+            "node": "Set Account Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Events (Account)": {
+      "main": [
+        [
+          {
+            "node": "Split Out9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Tasks (Account)": {
+      "main": [
+        [
+          {
+            "node": "Split Out15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Notes (Account)": {
+      "main": [
+        [
+          {
+            "node": "Split Out14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser4": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Summarize Interaction Details from Account",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Tasks, Events and Notes4": {
+      "main": [
+        [
+          {
+            "node": "Extract Relevant Interactions Details from Account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Relevant Interactions Details from Account": {
+      "main": [
+        [
+          {
+            "node": "Summarize Interaction Details from Account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Interaction Details from Account": {
+      "main": [
+        [
+          {
+            "node": "Set Account Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Account Summary": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge4": {
+      "main": [
+        [
+          {
+            "node": "Set Salesforce interaction Summary1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Account Tasks": {
+      "main": [
+        [
+          {
+            "node": "Merge Tasks, Events and Notes4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Account Events": {
+      "main": [
+        [
+          {
+            "node": "Merge Tasks, Events and Notes4",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Set Account Notes": {
+      "main": [
+        [
+          {
+            "node": "Merge Tasks, Events and Notes4",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Set Search Query Field",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Search Query Field": {
+      "main": [
+        [
+          {
+            "node": "Search for Account",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search for Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Lead Tasks (Activities)": {
+      "main": [
+        [
+          {
+            "node": "Split Out11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Lead Events (Activities)": {
+      "main": [
+        [
+          {
+            "node": "Split Out13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Lead Notes": {
+      "main": [
+        [
+          {
+            "node": "Split Out12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Leads Notes": {
+      "main": [
+        [
+          {
+            "node": "Merge Tasks, Events and Notes3",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Set Contacts Events": {
+      "main": [
+        [
+          {
+            "node": "Merge Tasks, Events and Notes3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Set Leads Tasks": {
+      "main": [
+        [
+          {
+            "node": "Merge Tasks, Events and Notes3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Leads Summary": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Filter1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter1": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "No Salesforce Record Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Summarize Interaction Details from Leads1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarize Interaction Details from Account",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge3": {
+      "main": [
+        [
+          {
+            "node": "Check Lead or Account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": null
+}
